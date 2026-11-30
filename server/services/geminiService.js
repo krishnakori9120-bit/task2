@@ -1,13 +1,23 @@
 import { GoogleGenAI } from '@google/genai';
 import { FieldValue } from 'firebase-admin/firestore';
 import { env } from '../config/env.js';
-import { AppError, notFoundError } from '../utils/AppError.js';
+import {
+  AppError,
+  databaseUnavailableError,
+  notFoundError,
+} from '../utils/AppError.js';
 import {
   serializeCluster,
   serializeGrievance,
 } from '../utils/firestoreSerializers.js';
 
-const AI_TIMEOUT_MS = 20_000;
+const AI_TIMEOUT_MS = 10_000;
+const FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash',
+  'gemini-3.1-flash-lite',
+];
 
 function getGeminiClient() {
   if (!env.gemini.apiKey) {
@@ -20,7 +30,12 @@ function getGeminiClient() {
   return new GoogleGenAI({ apiKey: env.gemini.apiKey });
 }
 
-async function generateWithTimeout(ai, requestConfig) {
+function getModelCandidates() {
+  const candidates = [env.gemini.model, ...FALLBACK_MODELS].filter(Boolean);
+  return [...new Set(candidates)];
+}
+
+async function generateSingleAttempt(ai, requestConfig) {
   let timerId;
   const timeoutPromise = new Promise((_, reject) => {
     timerId = setTimeout(() => {
@@ -39,18 +54,47 @@ async function generateWithTimeout(ai, requestConfig) {
       ai.models.generateContent(requestConfig),
       timeoutPromise,
     ]);
-  } catch (err) {
-    if (err instanceof AppError) throw err;
-    throw new AppError(
-      502,
-      'AI_PROVIDER_ERROR',
-      err?.status === 429
-        ? 'Gemini API rate limit reached. Please retry shortly.'
-        : 'Unable to complete Gemini AI request right now.'
-    );
   } finally {
     clearTimeout(timerId);
   }
+}
+
+async function generateWithTimeout(ai, requestConfig) {
+  const models = getModelCandidates();
+  let lastError = null;
+
+  for (const modelName of models) {
+    try {
+      const response = await generateSingleAttempt(ai, {
+        ...requestConfig,
+        model: modelName,
+      });
+      return { response, modelUsed: modelName };
+    } catch (err) {
+      lastError = err;
+      const status = err?.status ?? err?.statusCode;
+      // Retry next fallback model on deprecated/unavailable model (404), transient capacity spike (503), or single-model timeout (504)
+      if (status === 404 || status === 503 || status === 504) {
+        continue;
+      }
+      if (err instanceof AppError) throw err;
+      throw new AppError(
+        502,
+        'AI_PROVIDER_ERROR',
+        status === 429
+          ? 'Gemini API rate limit reached. Please retry shortly.'
+          : 'Unable to complete Gemini AI request right now.'
+      );
+    }
+  }
+
+  throw new AppError(
+    502,
+    'AI_PROVIDER_ERROR',
+    lastError?.status === 503
+      ? 'Gemini AI models are temporarily busy. Please retry shortly.'
+      : 'Configured Gemini model is unavailable for this API key.'
+  );
 }
 
 function safeParseJson(rawText) {
@@ -73,7 +117,12 @@ function safeParseJson(rawText) {
   }
 }
 
-function validateAnalysisPayload(parsed, validGrievanceIds, validClusterIds) {
+function validateAnalysisPayload(
+  parsed,
+  validGrievanceIds,
+  validClusterIds,
+  modelUsed
+) {
   if (!parsed || typeof parsed !== 'object') {
     throw new AppError(502, 'AI_INVALID_RESPONSE', 'Invalid AI payload.');
   }
@@ -150,11 +199,14 @@ function validateAnalysisPayload(parsed, validGrievanceIds, validClusterIds) {
     requiresHumanApproval: true,
     approved: false,
     generatedAt: new Date().toISOString(),
-    model: env.gemini.model,
+    model: modelUsed,
   };
 }
 
 export async function analyzeGrievanceWithGemini(db, grievanceId) {
+  if (!db) {
+    throw databaseUnavailableError();
+  }
   const ai = getGeminiClient();
 
   const targetSnap = await db.collection('grievances').doc(grievanceId).get();
@@ -231,8 +283,7 @@ ${JSON.stringify(recentGrievances)}
 Existing Clusters:
 ${JSON.stringify(existingClusters)}`;
 
-  const response = await generateWithTimeout(ai, {
-    model: env.gemini.model,
+  const { response, modelUsed } = await generateWithTimeout(ai, {
     contents: prompt,
     config: {
       responseMimeType: 'application/json',
@@ -246,7 +297,8 @@ ${JSON.stringify(existingClusters)}`;
   const validated = validateAnalysisPayload(
     parsed,
     validGrievanceIds,
-    validClusterIds
+    validClusterIds,
+    modelUsed
   );
 
   await db.collection('grievances').doc(grievanceId).update({
@@ -258,6 +310,9 @@ ${JSON.stringify(existingClusters)}`;
 }
 
 export async function approveAiRecommendation(db, grievanceId, adminUser) {
+  if (!db) {
+    throw databaseUnavailableError();
+  }
   const grievanceRef = db.collection('grievances').doc(grievanceId);
   const snap = await grievanceRef.get();
   if (!snap.exists) {
@@ -377,6 +432,9 @@ export async function approveAiRecommendation(db, grievanceId, adminUser) {
 }
 
 export async function generateAdminInsights(db, question) {
+  if (!db) {
+    throw databaseUnavailableError();
+  }
   const ai = getGeminiClient();
 
   const [grievancesSnap, clustersSnap] = await Promise.all([
@@ -419,8 +477,7 @@ ${JSON.stringify(grievances)}
 Clusters Snapshot (${clusters.length} records):
 ${JSON.stringify(clusters)}`;
 
-  const response = await generateWithTimeout(ai, {
-    model: env.gemini.model,
+  const { response, modelUsed } = await generateWithTimeout(ai, {
     contents: prompt,
     config: {
       responseMimeType: 'application/json',
@@ -440,6 +497,6 @@ ${JSON.stringify(clusters)}`;
         'Insights are AI-assisted summaries of current Firestore records and require human judgment.'
     ).slice(0, 300),
     generatedAt: new Date().toISOString(),
-    model: env.gemini.model,
+    model: modelUsed,
   };
 }

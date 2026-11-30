@@ -5,8 +5,10 @@ export const ALLOWED_GRIEVANCE_STATUSES = [
   'New',
   'Repeated Pattern',
   'Under Review',
+  'In Progress',
   'Action Assigned',
   'Resolved',
+  'Rejected',
 ];
 export const ALLOWED_ACTION_STATUSES = [
   'Recommended',
@@ -157,6 +159,39 @@ function validateAttachment(attachment) {
   };
 }
 
+function validateCoordinates(coordinates) {
+  if (coordinates === undefined || coordinates === null) return null;
+  assertPlainObject(coordinates, 'coordinates');
+
+  const lat = Number(coordinates.lat);
+  const lng = Number(coordinates.lng);
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+    throw validationError('coordinates.lat must be a number between -90 and 90.');
+  }
+  if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw validationError(
+      'coordinates.lng must be a number between -180 and 180.'
+    );
+  }
+
+  let accuracy = null;
+  if (coordinates.accuracy !== undefined && coordinates.accuracy !== null) {
+    const parsedAcc = Number(coordinates.accuracy);
+    if (!Number.isFinite(parsedAcc) || parsedAcc < 0 || parsedAcc > 100000) {
+      throw validationError(
+        'coordinates.accuracy must be a non-negative number.'
+      );
+    }
+    accuracy = Math.round(parsedAcc);
+  }
+
+  return {
+    lat: Number(lat.toFixed(6)),
+    lng: Number(lng.toFixed(6)),
+    accuracy,
+  };
+}
+
 export function validateCreateGrievance(body) {
   assertPlainObject(body, 'Request body');
 
@@ -170,6 +205,7 @@ export function validateCreateGrievance(body) {
   let reporterDisplayName = 'Anonymous';
   let reporterChannel = 'Web';
   let attachment = null;
+  let coordinates = null;
 
   try {
     title = cleanRequiredString(body.title, 'title', 5, 160);
@@ -255,6 +291,12 @@ export function validateCreateGrievance(body) {
     errors.push(err.message);
   }
 
+  try {
+    coordinates = validateCoordinates(body.coordinates);
+  } catch (err) {
+    errors.push(err.message);
+  }
+
   if (errors.length > 0) {
     throw validationError('Invalid grievance input.', errors);
   }
@@ -267,6 +309,7 @@ export function validateCreateGrievance(body) {
     location,
     severity,
     attachment,
+    coordinates,
     reporter: {
       displayName: reporterDisplayName,
       channel: reporterChannel,

@@ -83,6 +83,7 @@ export async function createGrievance(db, payload, user) {
       department: payload.department,
       category: payload.category,
       location: payload.location,
+      coordinates: payload.coordinates ?? null,
       attachment: payload.attachment ?? null,
       reporterUid: user?.uid ?? null,
       reporter: {

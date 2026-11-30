@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { X, Send, AlertCircle, ImagePlus, Trash2 } from 'lucide-react';
+import {
+  X,
+  Send,
+  AlertCircle,
+  ImagePlus,
+  Trash2,
+  MapPin,
+} from 'lucide-react';
 
 const DEFAULT_DEPARTMENTS = [
   'Billing & Refunds',
@@ -37,6 +44,9 @@ export default function SubmitGrievanceModal({
     reporterName: defaultReporterName,
   });
   const [attachment, setAttachment] = useState(null);
+  const [coordinates, setCoordinates] = useState(null);
+  const [gpsStatus, setGpsStatus] = useState('');
+  const [gpsLoading, setGpsLoading] = useState(false);
   const [localError, setLocalError] = useState('');
 
   const availableDepartments =
@@ -91,6 +101,36 @@ export default function SubmitGrievanceModal({
     reader.readAsDataURL(file);
   };
 
+  const handleCaptureGps = () => {
+    if (!navigator.geolocation) {
+      setGpsStatus('Geolocation is not supported by your browser. Enter location text above.');
+      return;
+    }
+    setGpsLoading(true);
+    setGpsStatus('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoordinates({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+          accuracy: Math.round(pos.coords.accuracy ?? 0),
+        });
+        setGpsLoading(false);
+        setGpsStatus('GPS coordinates captured.');
+      },
+      (err) => {
+        setGpsLoading(false);
+        setCoordinates(null);
+        setGpsStatus(
+          err.code === 1
+            ? 'GPS permission denied — continuing safely with manual location text.'
+            : 'Unable to fetch GPS location — continuing safely with manual location text.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     const title = form.title.trim();
@@ -116,6 +156,7 @@ export default function SubmitGrievanceModal({
       department: form.department,
       category,
       location: form.location.trim() || 'Unspecified',
+      coordinates,
       severity: form.severity,
       attachment,
       reporter: {
@@ -127,6 +168,8 @@ export default function SubmitGrievanceModal({
     if (succeeded) {
       setForm({ ...INITIAL_FORM, reporterName: defaultReporterName });
       setAttachment(null);
+      setCoordinates(null);
+      setGpsStatus('');
       setLocalError('');
     }
   };
@@ -321,6 +364,47 @@ export default function SubmitGrievanceModal({
                 className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
               />
             </div>
+          </div>
+
+          {/* Optional GPS Location Capture */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-700">
+                GPS Coordinates (Optional)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={gpsLoading}
+                  onClick={handleCaptureGps}
+                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-60"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  {gpsLoading ? 'Locating...' : 'Capture Current GPS'}
+                </button>
+                {coordinates && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCoordinates(null);
+                      setGpsStatus('');
+                    }}
+                    className="text-xs font-medium text-rose-600 hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+            {coordinates && (
+              <p className="mt-1.5 text-[11px] font-medium text-emerald-700">
+                Captured: {coordinates.lat}, {coordinates.lng} (±
+                {coordinates.accuracy ?? 0}m)
+              </p>
+            )}
+            {gpsStatus && !coordinates && (
+              <p className="mt-1.5 text-[11px] text-slate-600">{gpsStatus}</p>
+            )}
           </div>
 
           {/* Supporting Image Upload */}

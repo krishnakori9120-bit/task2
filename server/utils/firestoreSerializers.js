@@ -25,6 +25,7 @@ export function serializeGrievance(doc) {
     department: data.department ?? 'General',
     category: data.category ?? 'General',
     location: data.location ?? 'Unspecified',
+    coordinates: data.coordinates ?? null,
     reporter: {
       displayName: data.reporter?.displayName ?? 'Anonymous',
       channel: data.reporter?.channel ?? 'Web',

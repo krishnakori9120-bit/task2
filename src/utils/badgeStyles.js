@@ -11,6 +11,7 @@ export const STATUS_STYLES = {
   'Under Review': 'bg-amber-50 text-amber-700 ring-1 ring-amber-200',
   'Action Assigned': 'bg-sky-50 text-sky-700 ring-1 ring-sky-200',
   Resolved: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
+  Rejected: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
   Recommended: 'bg-violet-50 text-violet-700 ring-1 ring-violet-200',
   'In Review': 'bg-amber-50 text-amber-700 ring-1 ring-amber-200',
   Planned: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',

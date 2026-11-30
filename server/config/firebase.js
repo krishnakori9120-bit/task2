@@ -60,6 +60,22 @@ function resolveCredentials() {
     return { projectId, clientEmail, privateKey };
   }
 
+  // Local dev fallback: auto-detect ignored ./serviceAccountKey.json if present
+  const defaultLocalPath = path.resolve(process.cwd(), 'serviceAccountKey.json');
+  if (fs.existsSync(defaultLocalPath)) {
+    try {
+      const raw = fs.readFileSync(defaultLocalPath, 'utf8');
+      return parseServiceAccountObject(
+        JSON.parse(raw),
+        'serviceAccountKey.json'
+      );
+    } catch {
+      return {
+        error: 'Unable to parse local serviceAccountKey.json.',
+      };
+    }
+  }
+
   return null;
 }
 

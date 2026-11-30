@@ -13,7 +13,11 @@ export async function getAnalyticsSummary(db) {
 
     const total = grievances.length;
     const resolved = grievances.filter((g) => g.status === 'Resolved').length;
-    const pending = total - resolved;
+    const rejected = grievances.filter((g) => g.status === 'Rejected').length;
+    const inProgress = grievances.filter((g) =>
+      ['In Progress', 'Under Review', 'Action Assigned'].includes(g.status)
+    ).length;
+    const pending = total - resolved - rejected;
     const highPriority = grievances.filter((g) => g.severity === 'High').length;
 
     const deptMap = new Map();
@@ -69,7 +73,9 @@ export async function getAnalyticsSummary(db) {
       totals: {
         total,
         pending,
+        inProgress,
         resolved,
+        rejected,
         highPriority,
         repeatClusters: clusters.length,
         preventiveActionsTotal,

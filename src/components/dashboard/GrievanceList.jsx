@@ -60,9 +60,11 @@ export default function GrievanceList({
                 <option value="All">All Statuses</option>
                 <option value="New">New</option>
                 <option value="Under Review">Under Review</option>
+                <option value="In Progress">In Progress</option>
                 <option value="Repeated Pattern">Repeated Pattern</option>
                 <option value="Action Assigned">Action Assigned</option>
                 <option value="Resolved">Resolved</option>
+                <option value="Rejected">Rejected</option>
               </select>
             </div>
           )}

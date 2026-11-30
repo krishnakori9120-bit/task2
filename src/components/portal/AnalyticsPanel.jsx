@@ -18,7 +18,11 @@ export default function AnalyticsPanel({
 
     const total = grievances.length;
     const resolved = grievances.filter((g) => g.status === 'Resolved').length;
-    const pending = total - resolved;
+    const rejected = grievances.filter((g) => g.status === 'Rejected').length;
+    const inProgress = grievances.filter((g) =>
+      ['In Progress', 'Under Review', 'Action Assigned'].includes(g.status)
+    ).length;
+    const pending = total - resolved - rejected;
     const highPriority = grievances.filter((g) => g.severity === 'High').length;
 
     const deptMap = new Map();
@@ -45,7 +49,9 @@ export default function AnalyticsPanel({
       totals: {
         total,
         pending,
+        inProgress,
         resolved,
+        rejected,
         highPriority,
         repeatClusters: clusters.length,
         preventiveActionsTotal: totalActions,
@@ -94,7 +100,7 @@ export default function AnalyticsPanel({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <div className="rounded-xl bg-slate-50 p-3.5">
             <p className="text-xs text-slate-500">Total Complaints</p>
             <p className="mt-1 text-2xl font-bold text-slate-900">
@@ -107,6 +113,12 @@ export default function AnalyticsPanel({
               {computed.totals.pending}
             </p>
           </div>
+          <div className="rounded-xl bg-sky-50 p-3.5">
+            <p className="text-xs text-sky-700">In Progress</p>
+            <p className="mt-1 text-2xl font-bold text-sky-900">
+              {computed.totals.inProgress ?? 0}
+            </p>
+          </div>
           <div className="rounded-xl bg-emerald-50 p-3.5">
             <p className="text-xs text-emerald-700">Resolved</p>
             <p className="mt-1 text-2xl font-bold text-emerald-900">
@@ -114,9 +126,9 @@ export default function AnalyticsPanel({
             </p>
           </div>
           <div className="rounded-xl bg-rose-50 p-3.5">
-            <p className="text-xs text-rose-700">High Priority</p>
+            <p className="text-xs text-rose-700">Rejected</p>
             <p className="mt-1 text-2xl font-bold text-rose-900">
-              {computed.totals.highPriority}
+              {computed.totals.rejected ?? 0}
             </p>
           </div>
         </div>

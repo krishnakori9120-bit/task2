@@ -1,16 +1,20 @@
 import { useState } from 'react';
-import { Building2, Plus } from 'lucide-react';
+import { Building2, Plus, Users } from 'lucide-react';
 
 export default function DepartmentsPanel({
   departments,
+  users = [],
   isLiveApi,
+  isFullAdmin = false,
   onCreateDepartment,
+  onUpdateUserRole,
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [leadOfficer, setLeadOfficer] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [userMsg, setUserMsg] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -30,6 +34,17 @@ export default function DepartmentsPanel({
       setError(err?.message || 'Unable to create department.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRoleChange = async (uid, role, department) => {
+    if (!onUpdateUserRole) return;
+    setUserMsg('');
+    try {
+      await onUpdateUserRole(uid, role, department);
+      setUserMsg('User role updated.');
+    } catch (err) {
+      setUserMsg(err?.message || 'Unable to update user role.');
     }
   };
 
@@ -122,6 +137,69 @@ export default function DepartmentsPanel({
             {saving ? 'Adding...' : 'Create Department'}
           </button>
         </form>
+      </section>
+
+      {/* Officer & Role Management */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-indigo-600" />
+            <h3 className="text-sm font-semibold text-slate-900">
+              Officer &amp; Role Management
+            </h3>
+          </div>
+          <span className="text-xs text-slate-500">{users.length} users</span>
+        </div>
+
+        {userMsg && (
+          <p className="mb-3 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-800">
+            {userMsg}
+          </p>
+        )}
+
+        {!isLiveApi || !isFullAdmin ? (
+          <p className="text-xs text-slate-500">
+            Sign in as an Administrator with live Firestore connected to assign
+            officer roles and departments.
+          </p>
+        ) : users.length === 0 ? (
+          <p className="text-xs text-slate-500">No registered users found.</p>
+        ) : (
+          <div className="space-y-2.5">
+            {users.map((u) => (
+              <div
+                key={u.uid}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="text-xs font-semibold text-slate-900">
+                    {u.displayName || 'User'}{' '}
+                    <span className="font-normal text-slate-500">
+                      ({u.email})
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Current: {u.role} • {u.department || 'Unassigned'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label={`Role for ${u.email}`}
+                    value={u.role}
+                    onChange={(e) =>
+                      handleRoleChange(u.uid, e.target.value, u.department)
+                    }
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs"
+                  >
+                    <option value="citizen">citizen</option>
+                    <option value="officer">officer</option>
+                    <option value="admin">admin</option>
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

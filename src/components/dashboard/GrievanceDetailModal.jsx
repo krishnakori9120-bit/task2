@@ -8,17 +8,23 @@ import {
   CheckCircle2,
   Clock,
   Save,
+  MapPin,
+  ExternalLink,
 } from 'lucide-react';
 import { getSeverityStyle, getStatusStyle } from '../../utils/badgeStyles';
 import { formatReporterName, formatTimestamp } from '../../utils/formatters';
+import { buildOsmUrl } from '../../utils/geo';
 
 const GRIEVANCE_STATUSES = [
   'New',
   'Under Review',
+  'In Progress',
   'Repeated Pattern',
   'Action Assigned',
   'Resolved',
+  'Rejected',
 ];
+const SEVERITIES = ['High', 'Medium', 'Low'];
 
 export default function GrievanceDetailModal(props) {
   const isOpen = Boolean(props.grievance || props.cluster);
@@ -40,6 +46,7 @@ function GrievanceDetailModalContent({
   onApproveAi,
 }) {
   const [status, setStatus] = useState(grievance?.status ?? 'New');
+  const [severity, setSeverity] = useState(grievance?.severity ?? 'Medium');
   const [department, setDepartment] = useState(
     grievance?.department ?? 'Billing & Refunds'
   );
@@ -78,6 +85,7 @@ function GrievanceDetailModalContent({
     try {
       await onAdminUpdate(grievance.id, {
         status,
+        severity,
         department,
         assignedOfficer: assignedOfficer.trim() || null,
         adminRemark: adminRemark.trim(),
@@ -198,6 +206,24 @@ function GrievanceDetailModalContent({
                 Reported by {formatReporterName(grievance.reporter)} on{' '}
                 {formatTimestamp(grievance.submittedAt)}
               </p>
+
+              {(grievance.location || grievance.coordinates) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                  <MapPin className="h-3.5 w-3.5 text-indigo-600" />
+                  <span>{grievance.location || 'Unspecified'}</span>
+                  {grievance.coordinates && (
+                    <a
+                      href={buildOsmUrl(grievance.coordinates)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+                    >
+                      ({grievance.coordinates.lat}, {grievance.coordinates.lng})
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
 
               {grievance.attachment?.dataUrl && (
                 <div className="mt-3">
@@ -336,7 +362,7 @@ function GrievanceDetailModalContent({
               <p className="text-xs font-bold text-slate-800">
                 Administrative Assignment &amp; Status Update
               </p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                 <select
                   aria-label="Update status"
                   value={status}
@@ -346,6 +372,18 @@ function GrievanceDetailModalContent({
                   {GRIEVANCE_STATUSES.map((s) => (
                     <option key={s} value={s}>
                       {s}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Update priority"
+                  value={severity}
+                  onChange={(e) => setSeverity(e.target.value)}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs"
+                >
+                  {SEVERITIES.map((sev) => (
+                    <option key={sev} value={sev}>
+                      {sev}
                     </option>
                   ))}
                 </select>

@@ -67,6 +67,18 @@ export function updateUserProfile(token, updates) {
   });
 }
 
+export function fetchUsers(token) {
+  return requestJson('/api/auth/users', { token });
+}
+
+export function updateUserRole(token, uid, role, department) {
+  return requestJson(`/api/auth/users/${encodeURIComponent(uid)}/role`, {
+    method: 'PATCH',
+    token,
+    body: JSON.stringify({ role, department }),
+  });
+}
+
 export function fetchGrievances(token, { limit = 50 } = {}) {
   return requestJson(`/api/grievances?limit=${encodeURIComponent(limit)}`, {
     token,

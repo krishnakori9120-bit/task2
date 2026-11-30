@@ -176,10 +176,29 @@ describe('GrievanceIQ AI Backend Security & Validation Suite', () => {
     assert.equal(parsed.attachment.name, '____photo.png');
   });
 
-  test('Validators reject invalid IDs, pagination limits, and invalid status transitions', () => {
+  test('Validators reject invalid IDs, pagination limits, invalid coordinates, and invalid status transitions', () => {
     assert.throws(() => validateDocumentId('!!'), /3-128 characters/);
     assert.throws(() => validatePaginationQuery({ limit: 999 }), /between 1 and 50/);
     assert.throws(() => validateAdminGrievanceUpdate({}), /At least one updatable/);
+    assert.doesNotThrow(() =>
+      validateAdminGrievanceUpdate({ status: 'In Progress' })
+    );
+    assert.doesNotThrow(() =>
+      validateAdminGrievanceUpdate({ status: 'Rejected' })
+    );
+    assert.throws(
+      () =>
+        validateCreateGrievance({
+          title: 'Valid title here',
+          description: 'Valid grievance description for coordinate test.',
+          department: 'Logistics',
+          category: 'Shipping',
+          coordinates: { lat: 120, lng: 72.87 },
+        }),
+      (err) =>
+        err?.code === 'VALIDATION_ERROR' &&
+        /coordinates\.lat/.test(err?.details?.[0] ?? '')
+    );
     assert.throws(
       () => validateActionStatusUpdate({ status: 'Unknown' }),
       /status is required/

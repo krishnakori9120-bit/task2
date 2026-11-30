@@ -10,6 +10,7 @@ import GrievanceDetailModal from '../components/dashboard/GrievanceDetailModal';
 import SubmitGrievanceModal from '../components/dashboard/SubmitGrievanceModal';
 import AnalyticsPanel from '../components/portal/AnalyticsPanel';
 import DepartmentsPanel from '../components/portal/DepartmentsPanel';
+import LocationMapPanel from '../components/portal/LocationMapPanel';
 import NotificationsPanel from '../components/portal/NotificationsPanel';
 import ProfileSettingsPanel from '../components/portal/ProfileSettingsPanel';
 import { useAuth } from '../context/useAuth';
@@ -26,10 +27,12 @@ import {
   fetchGrievances,
   fetchHealth,
   fetchNotifications,
+  fetchUsers,
   markNotificationRead,
   updateGrievanceAdmin,
   updatePreventiveActionStatus,
   updateUserProfile,
+  updateUserRole,
 } from '../services/grievanceApi';
 import { formatReporterName } from '../utils/formatters';
 
@@ -75,6 +78,7 @@ export default function DashboardPage() {
 
   const effectiveRole = profile?.role || (demoMode === 'citizen' ? 'citizen' : 'admin');
   const isAdmin = effectiveRole === 'admin' || effectiveRole === 'officer';
+  const isFullAdmin = effectiveRole === 'admin';
 
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -86,6 +90,7 @@ export default function DashboardPage() {
   const [grievances, setGrievances] = useState(GRIEVANCES);
   const [clusters, setClusters] = useState(REPEAT_CLUSTERS);
   const [departmentsList, setDepartmentsList] = useState(DEFAULT_DEPARTMENTS);
+  const [usersList, setUsersList] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [analyticsSummary, setAnalyticsSummary] = useState(null);
 
@@ -141,6 +146,7 @@ export default function DashboardPage() {
 
       let clustersData = [];
       let analyticsData = null;
+      let usersData = [];
 
       if (isAdmin) {
         const [clustersRes, analyticsRes] = await Promise.all([
@@ -151,12 +157,18 @@ export default function DashboardPage() {
         analyticsData = analyticsRes.data ?? null;
       }
 
+      if (isFullAdmin) {
+        const usersRes = await fetchUsers(token).catch(() => ({ data: [] }));
+        usersData = usersRes.data ?? [];
+      }
+
       return {
         mode: 'api',
         grievances: grievancesRes.data ?? [],
         clusters: clustersData,
         departments:
           (deptsRes.data ?? []).length > 0 ? deptsRes.data : DEFAULT_DEPARTMENTS,
+        users: usersData,
         notifications: notifsRes.data ?? [],
         analytics: analyticsData,
         notice: '',
@@ -167,6 +179,7 @@ export default function DashboardPage() {
         grievances: GRIEVANCES,
         clusters: REPEAT_CLUSTERS,
         departments: DEFAULT_DEPARTMENTS,
+        users: [],
         notifications: [],
         analytics: null,
         notice:
@@ -174,12 +187,13 @@ export default function DashboardPage() {
           'Backend API is unreachable. Showing sample preview data.',
       };
     }
-  }, [getIdToken, isAdmin]);
+  }, [getIdToken, isAdmin, isFullAdmin]);
 
   const applyDashboardPayload = useCallback((result) => {
     setGrievances(result.grievances);
     setClusters(result.clusters);
     setDepartmentsList(result.departments);
+    setUsersList(result.users ?? []);
     setNotifications(result.notifications);
     setAnalyticsSummary(result.analytics);
     setDataSource(result.mode);
@@ -412,6 +426,14 @@ export default function DashboardPage() {
     setDepartmentsList((prev) => [...prev, res.data]);
   };
 
+  const handleUpdateUserRole = async (uid, role, department) => {
+    const token = await getIdToken();
+    const res = await updateUserRole(token, uid, role, department);
+    setUsersList((prev) =>
+      prev.map((u) => (u.uid === uid ? { ...u, ...res.data } : u))
+    );
+  };
+
   const handleMarkNotificationRead = async (notifId) => {
     const token = await getIdToken();
     await markNotificationRead(token, notifId);
@@ -639,6 +661,13 @@ export default function DashboardPage() {
                 />
               )}
 
+              {activeTab === 'map' && (
+                <LocationMapPanel
+                  grievances={filteredGrievances}
+                  onSelectGrievance={handleSelectGrievance}
+                />
+              )}
+
               {isAdmin && activeTab === 'analytics' && (
                 <AnalyticsPanel
                   analytics={analyticsSummary}
@@ -652,8 +681,11 @@ export default function DashboardPage() {
               {isAdmin && activeTab === 'departments' && (
                 <DepartmentsPanel
                   departments={departmentsList}
+                  users={usersList}
                   isLiveApi={dataSource === 'api'}
+                  isFullAdmin={isFullAdmin}
                   onCreateDepartment={handleCreateDepartment}
+                  onUpdateUserRole={handleUpdateUserRole}
                 />
               )}
 

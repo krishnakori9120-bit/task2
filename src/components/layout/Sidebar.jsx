@@ -7,6 +7,7 @@ import {
   BrainCircuit,
   BarChart3,
   Building2,
+  MapPin,
   Bell,
   UserCog,
   LogOut,
@@ -18,8 +19,9 @@ const ADMIN_NAV_ITEMS = [
   { id: 'clusters', label: 'Repeat Clusters', icon: Repeat },
   { id: 'actions', label: 'Preventive Actions', icon: ShieldCheck },
   { id: 'grievances', label: 'All Grievances', icon: Inbox },
+  { id: 'map', label: 'Location Map', icon: MapPin },
   { id: 'analytics', label: 'Analytics & AI', icon: BarChart3 },
-  { id: 'departments', label: 'Departments', icon: Building2 },
+  { id: 'departments', label: 'Departments & Officers', icon: Building2 },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'Profile Settings', icon: UserCog },
 ];
@@ -27,6 +29,7 @@ const ADMIN_NAV_ITEMS = [
 const CITIZEN_NAV_ITEMS = [
   { id: 'overview', label: 'Citizen Home', icon: LayoutDashboard },
   { id: 'grievances', label: 'My Grievances', icon: Inbox },
+  { id: 'map', label: 'Location Map', icon: MapPin },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'Profile Settings', icon: UserCog },
 ];
