@@ -1,0 +1,135 @@
+// Mock dataset representing sample grievances, detected repeat clusters,
+// suspected root causes, and recommended preventive actions.
+// This will be replaced by backend + Gemini AI API responses in a later step.
+
+export const REPEAT_CLUSTERS = [
+  {
+    id: 'CLU-101',
+    title: 'Delayed Refund Processing After Order Cancellation',
+    category: 'Billing & Refunds',
+    occurrences: 18,
+    trend: '+38% this week',
+    severity: 'High',
+    confidence: 94,
+    rootCause:
+      'Webhook timeout between the payment gateway and order-status service leaves cancelled orders stuck in "Pending Verification".',
+    preventiveAction:
+      'Add an automated 15-minute reconciliation job with retry queues and notify customers proactively upon gateway delay.',
+    actionStatus: 'Recommended',
+    owner: 'Payments Platform Team',
+  },
+  {
+    id: 'CLU-102',
+    title: 'OTP Verification Codes Expiring Before Delivery',
+    category: 'Authentication',
+    occurrences: 14,
+    trend: '+22% this week',
+    severity: 'High',
+    confidence: 91,
+    rootCause:
+      'Regional SMS carrier throttling during evening peak hours causes 90-second OTP validity windows to lapse in transit.',
+    preventiveAction:
+      'Extend OTP validity to 5 minutes, add automatic fallback SMS provider routing, and enable email/authenticator backup.',
+    actionStatus: 'In Review',
+    owner: 'Identity & Access Team',
+  },
+  {
+    id: 'CLU-103',
+    title: 'Unclear Warranty Claim Rejection Reasons',
+    category: 'Customer Support',
+    occurrences: 11,
+    trend: '+12% this week',
+    severity: 'Medium',
+    confidence: 87,
+    rootCause:
+      'Automated rejection emails use generic policy codes without attaching inspection notes or appeal instructions.',
+    preventiveAction:
+      'Update rejection templates with plain-language reason summaries, technician photos, and a one-click appeal link.',
+    actionStatus: 'Planned',
+    owner: 'Support Operations',
+  },
+  {
+    id: 'CLU-104',
+    title: 'Damaged Packaging on Fragile Express Shipments',
+    category: 'Logistics',
+    occurrences: 9,
+    trend: '-8% this week',
+    severity: 'Medium',
+    confidence: 84,
+    rootCause:
+      'Hub B automated sorting chute drops fragile-labeled cartons alongside standard freight during night shifts.',
+    preventiveAction:
+      'Route fragile-tagged barcodes to manual sort lanes at Hub B and require double-wall cushioning for glass items.',
+    actionStatus: 'In Progress',
+    owner: 'Fulfillment & Logistics',
+  },
+];
+
+export const GRIEVANCES = [
+  {
+    id: 'GRV-2048',
+    submittedAt: '2026-11-30 17:40',
+    reporter: 'Aarav Mehta',
+    department: 'Billing & Refunds',
+    summary: 'Cancelled order #88412 five days ago, refund still not credited.',
+    clusterId: 'CLU-101',
+    severity: 'High',
+    status: 'Repeated Pattern',
+    repeatCount: 18,
+  },
+  {
+    id: 'GRV-2047',
+    submittedAt: '2026-11-30 16:15',
+    reporter: 'Priya Nair',
+    department: 'Authentication',
+    summary: 'Login OTP arrives after 3 minutes and immediately shows expired.',
+    clusterId: 'CLU-102',
+    severity: 'High',
+    status: 'Repeated Pattern',
+    repeatCount: 14,
+  },
+  {
+    id: 'GRV-2046',
+    submittedAt: '2026-11-30 14:52',
+    reporter: 'Rohan Kulkarni',
+    department: 'Customer Support',
+    summary: 'Warranty request #WC-912 rejected with code E-40 without explanation.',
+    clusterId: 'CLU-103',
+    severity: 'Medium',
+    status: 'Under Review',
+    repeatCount: 11,
+  },
+  {
+    id: 'GRV-2045',
+    submittedAt: '2026-11-30 12:10',
+    reporter: 'Sneha Verma',
+    department: 'Logistics',
+    summary: 'Ceramic mug set arrived cracked despite "Fragile" sticker on outer box.',
+    clusterId: 'CLU-104',
+    severity: 'Medium',
+    status: 'Action Assigned',
+    repeatCount: 9,
+  },
+  {
+    id: 'GRV-2044',
+    submittedAt: '2026-11-30 10:05',
+    reporter: 'Vikram Joshi',
+    department: 'Billing & Refunds',
+    summary: 'Duplicate debit appeared after checkout page timed out.',
+    clusterId: 'CLU-101',
+    severity: 'High',
+    status: 'Repeated Pattern',
+    repeatCount: 18,
+  },
+  {
+    id: 'GRV-2043',
+    submittedAt: '2026-11-29 21:30',
+    reporter: 'Ananya Iyer',
+    department: 'Authentication',
+    summary: 'Unable to receive SMS OTP on roaming number during password reset.',
+    clusterId: 'CLU-102',
+    severity: 'Low',
+    status: 'Resolved',
+    repeatCount: 14,
+  },
+];
