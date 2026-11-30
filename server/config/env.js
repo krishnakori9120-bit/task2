@@ -34,7 +34,9 @@ export const env = {
     projectId: process.env.FIREBASE_PROJECT_ID?.trim() ?? '',
     clientEmail: process.env.FIREBASE_CLIENT_EMAIL?.trim() ?? '',
     privateKey: process.env.FIREBASE_PRIVATE_KEY
-      ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+      ? process.env.FIREBASE_PRIVATE_KEY.trim()
+          .replace(/^["']|["']$/g, '')
+          .replace(/\\n/g, '\n')
       : '',
     serviceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim() ?? '',
     serviceAccountPath:
