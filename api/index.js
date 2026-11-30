@@ -40,6 +40,7 @@ export default async function handler(req, res) {
           ok: false,
           error: {
             code: 'FUNCTION_BOOT_ERROR',
+            nodeVersion: process.version,
             message:
               err instanceof Error
                 ? err.message

@@ -13,6 +13,7 @@ router.get('/', async (_req, res, next) => {
       ok: true,
       service: 'grievanceiq-ai-api',
       environment: env.nodeEnv,
+      nodeVersion: process.version,
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.round(process.uptime()),
       firebase,
