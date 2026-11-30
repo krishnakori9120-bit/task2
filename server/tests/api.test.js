@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, before, describe, test } from 'node:test';
+import vercelHandler from '../../api/index.js';
 import app from '../app.js';
 import { requireRole } from '../middleware/authMiddleware.js';
 import {
@@ -214,5 +215,27 @@ describe('GrievanceIQ AI Backend Security & Validation Suite', () => {
     const badJson = await apiRequest('POST', '/api/grievances', '{bad-json');
     assert.equal(badJson.status, 400);
     assert.equal(badJson.json.error.code, 'INVALID_JSON');
+  });
+
+  test('Vercel serverless wrapper handles multi-IP proxy headers cleanly', async () => {
+    assert.equal(typeof vercelHandler, 'function');
+    assert.equal(vercelHandler.length, 2);
+
+    const serverlessSim = http.createServer((req, res) => vercelHandler(req, res));
+    await new Promise((resolve) => serverlessSim.listen(0, '127.0.0.1', resolve));
+    try {
+      const port = serverlessSim.address().port;
+      const res = await fetch(`http://127.0.0.1:${port}/api/health`, {
+        headers: {
+          'x-forwarded-for': '203.0.113.10, 10.0.0.1',
+          forwarded: 'for=203.0.113.10;proto=https',
+        },
+      });
+      const data = await res.json();
+      assert.equal(res.status, 200);
+      assert.equal(data.ok, true);
+    } finally {
+      await new Promise((resolve) => serverlessSim.close(resolve));
+    }
   });
 });
