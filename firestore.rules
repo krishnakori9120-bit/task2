@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All grievance, cluster, department, notification, and audit log operations
+    // are enforced server-side via the Express backend + Firebase Admin SDK.
+    // Direct client SDK reads/writes are blocked to prevent tampering or PII leaks.
+
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    match /grievances/{docId} {
+      allow read, write: if false;
+    }
+
+    match /clusters/{docId} {
+      allow read, write: if false;
+    }
+
+    match /action_logs/{docId} {
+      allow read, write: if false;
+    }
+
+    match /departments/{docId} {
+      allow read, write: if false;
+    }
+
+    match /notifications/{docId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
